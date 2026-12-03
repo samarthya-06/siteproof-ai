@@ -36,3 +36,20 @@ SITEPROOF_PHASE3_HOSTED=1 node --env-file=.env.local --env-file=.env.phase2-test
 ```
 
 The hosted test requires the exact HTTPS URL for project `fwhnqhwssksnuyiwcahq` and the Phase 2 synthetic account password. It creates synthetic workflow records and evidence. Local runs still require a loopback URL and `SITEPROOF_PHASE3_LOCAL_PASSWORD`.
+
+## Phase 4 online media MVP
+
+Apply the incremental report-media migration to a local Supabase stack for verification. It uses the existing server-only evidence key and a separate private report bucket. Run the existing disposable SQL script and the credential-gated `tests/report-media.spec.ts` alongside the manual workflow test. Local mode still uses a loopback URL and `SITEPROOF_PHASE3_LOCAL_PASSWORD`.
+
+For the dedicated hosted project, apply Phase 4 only after separate migration approval, with the same verified-TLS connection and CA settings as Phase 3. Then run the media test with the server-only evidence key configured:
+
+```sh
+node --env-file=.env.local scripts/phase2-database.mjs migrate-phase4
+SITEPROOF_PHASE3_HOSTED=1 node --env-file=.env.local --env-file=.env.phase2-test.local node_modules/@playwright/test/cli.js test tests/report-media.spec.ts
+```
+
+The hosted opt-in accepts only project `fwhnqhwssksnuyiwcahq`. The test creates synthetic reports and verifies the actual signed photo and audio bytes.
+
+Each raw upload is capped at 3 MiB, below [Vercel’s default 4.5 MB function limit](https://vercel.com/docs/functions/limitations) and the [Supabase standard upload recommendation](https://supabase.com/docs/guides/storage/uploads/standard-uploads). Capture supports two JPEG photos and one 30-second, 16 kHz mono PCM WAV using AudioWorklet. WAV gives the server a duration derived from validated sample bytes, independent of browser-reported duration.
+
+Pending work for Phase 4 includes Dexie, PWA installation, a persistent offline queue, background sync, and abandoned-reservation cleanup. This slice retries the unchanged report and remaining uploads in the open form. A reload or leaving the form loses the local draft.

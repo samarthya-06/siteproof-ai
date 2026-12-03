@@ -7,7 +7,7 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-create table storage.objects (bucket_id text, name text, metadata jsonb);
+create table storage.objects (bucket_id text, name text, metadata jsonb, user_metadata jsonb);
 alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated,anon;
 grant select,insert on storage.objects to authenticated,anon;

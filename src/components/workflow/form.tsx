@@ -5,6 +5,7 @@ import {useRouter} from 'next/navigation'
 import {useLocale, useTranslations} from 'next-intl'
 import {Button} from '@/components/ui/button'
 import {deadlineInputValue} from '@/lib/workflow/domain'
+import {ReportMediaCapture, type CapturedMedia} from '@/components/media/capture'
 import {field, maxUploadSize} from './fields'
 
 type Mode = 'report' | 'confirm' | 'assign' | 'start' | 'resolve' | 'verify' | 'close' | 'reopen'
@@ -23,10 +24,13 @@ export function WorkflowForm({mode, id, version, label, children}: {
 }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [capturing, setCapturing] = useState(false)
+  const [files, setFiles] = useState<CapturedMedia[]>([])
   const frozen = useRef<{signature: string; id: string; capturedAt: string} | null>(null)
   const router = useRouter()
   const locale = useLocale()
   const t = useTranslations('workflow')
+  const mediaText = useTranslations('media')
 
   function identity(signature: string) {
     if (frozen.current?.signature !== signature) {
@@ -37,7 +41,7 @@ export function WorkflowForm({mode, id, version, label, children}: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (busy || capturing) return
     setBusy(true)
     setError('')
     const form = new FormData(event.currentTarget)
@@ -46,8 +50,16 @@ export function WorkflowForm({mode, id, version, label, children}: {
       if (mode === 'report') {
         const siteId = value('siteId')
         const notes = value('notes')
-        const {id: clientReportId, capturedAt} = identity(JSON.stringify([siteId, notes]))
-        const {reportId} = await request('/api/reports', {clientReportId, siteId, capturedAt, notes, media: []})
+        if (!notes && !files.length) throw new Error('invalid')
+        const {id: clientReportId, capturedAt} = identity(JSON.stringify([siteId, notes, files.map(item => item.id)]))
+        const media = await Promise.all(files.map(async ({id, kind, file}) => ({
+          clientMediaId: id, kind, mime: file.type, size: file.size,
+          sha256: Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())), byte => byte.toString(16).padStart(2, '0')).join(''),
+        })))
+        const {reportId, uploadedMediaIds} = await request('/api/reports', {clientReportId, siteId, capturedAt, notes: notes || undefined, media})
+        for (const item of files) {
+          if (!uploadedMediaIds.includes(item.id)) await request('/api/reports/' + reportId + '/media/' + item.id, undefined, item.file)
+        }
         await request('/api/reports/' + reportId + '/finalise', {})
         router.push('/' + locale + '/reports/' + reportId)
       } else if (mode === 'confirm') {
@@ -85,8 +97,9 @@ export function WorkflowForm({mode, id, version, label, children}: {
   return (
     <form className="space-y-4" onSubmit={submit}>
       {children}
-      {error && <p className="text-red-800" role="alert">{t(error)}</p>}
-      <Button type="submit" disabled={busy}>{busy ? t('saving') : label}</Button>
+      {mode === 'report' && <ReportMediaCapture files={files} setFiles={setFiles} disabled={busy} onBusy={setCapturing} />}
+      {error && <p className="text-red-800" role="alert">{mode === 'report' && error === 'badPhoto' ? mediaText('invalidUpload') : t(error)}</p>}
+      <Button type="submit" disabled={busy || capturing}>{busy ? t('saving') : mode === 'report' && error ? mediaText('retry') : label}</Button>
     </form>
   )
 }

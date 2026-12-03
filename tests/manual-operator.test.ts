@@ -21,7 +21,10 @@ it('requires opt-in, synthetic credentials and the exact hosted project', () => 
   expect(() => manualWorkflowPassword({...env, SITEPROOF_PHASE3_LOCAL_PASSWORD: 'local'})).toThrow('loopback')
 })
 
-it('pins the explicit migration to Phase 3, the approved database and verified TLS', () => {
+it.each([
+  ['migrate-phase3', '20261203000200_manual_workflow.sql'],
+  ['migrate-phase4', '20261203000300_report_media.sql'],
+])('pins %s to its SQL file, the approved database and verified TLS', (command, file) => {
   const directory = mkdtempSync(join(tmpdir(), 'siteproof-operator-'))
   try {
     writeFileSync(join(directory, 'psql'),
@@ -35,12 +38,12 @@ it('pins the explicit migration to Phase 3, the approved database and verified T
       SITEPROOF_DATABASE_CA_FILE: '/test/approved-ca.crt',
     }
     const run = (overrides: Record<string, string | undefined> = {}) =>
-      spawnSync(process.execPath, ['scripts/phase2-database.mjs', 'migrate-phase3'], {env: {...env, ...overrides}, encoding: 'utf8'})
+      spawnSync(process.execPath, ['scripts/phase2-database.mjs', command], {env: {...env, ...overrides}, encoding: 'utf8'})
     const migration = run()
     expect(migration.status).toBe(0)
     expect(migration.stdout.trim().split('\n')).toEqual([
       'verify-full', '/test/approved-ca.crt', 'db.' + project + '.supabase.co',
-      '-X', '-v', 'ON_ERROR_STOP=1', '-f', 'supabase/migrations/20261203000200_manual_workflow.sql',
+      '-X', '-v', 'ON_ERROR_STOP=1', '-f', 'supabase/migrations/' + file,
     ])
     for (const overrides of [
       {NEXT_PUBLIC_SUPABASE_URL: 'https://other.supabase.co'},
