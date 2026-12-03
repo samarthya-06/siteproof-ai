@@ -2,6 +2,8 @@
 
 Run deterministic checks on synthetic fixtures in CI. Use real Supabase policies in a dedicated test environment with at least two users per relevant scope, two sites and two organisations. Use the authenticated role for access tests and a seed identity for setup only. Keep a repeatable seed and use a clean namespace or test project per run.
 
+Use the `.test` suffix before the file extension for Vitest unit and integration tests. Use `*.spec.ts` under `tests/` for Playwright.
+
 | Layer | Coverage |
 | --- | --- |
 | Vitest unit | Allowed/invalid transitions and actor rules, schema and unknown evidence IDs, mismatched source types, multiple independent drafts, manual fallback, language message integrity, retry classification and metric date boundaries. |
