@@ -1,5 +1,5 @@
 import type {requireEmployee} from '@/lib/supabase/access'
-import type {Attachment, Issue, IssueEvent, Report} from './domain'
+import type {Attachment, Issue, IssueEvent, Report, ReportEvidence} from './domain'
 
 export type Employee = Awaited<ReturnType<typeof requireEmployee>>
 export const reportColumns = 'id,site_id,author_id,notes,finalised_at,confirmed_at'
@@ -49,8 +49,11 @@ export async function listIssues({client}: Employee, filters: Filters & {reportI
 export async function readReport(access: Employee, id: string) {
   const report = result(await access.client.from('reports').select(reportColumns).eq('id', id).maybeSingle().overrideTypes<Report | null, {merge: false}>())
   if (!report) throw new WorkflowError(404)
-  const {issues} = await listIssues(access, {reportId: id})
-  return {report, issues}
+  const [{issues}, media] = await Promise.all([
+    listIssues(access, {reportId: id}),
+    access.client.from('report_media').select('id,kind,mime,byte_size,sha256,duration_ms').eq('report_id', id).order('created_at').returns<ReportEvidence[]>(),
+  ])
+  return {report, issues, media: result(media) ?? []}
 }
 
 export async function readIssue({client}: Employee, id: string) {

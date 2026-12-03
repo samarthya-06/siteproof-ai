@@ -23,7 +23,7 @@ export default async function Reports({searchParams}: {searchParams: Promise<Rec
       <ul className="divide-y divide-line border-y border-line">
         {reports.map(report => <li key={report.id}><Link href={'/reports/' + report.id}
           className="block min-h-12 px-2 py-3 hover:bg-surface">
-          <span className="block truncate font-semibold">{report.notes}</span>
+          <span className="block truncate font-semibold">{report.notes ?? t('media.mediaReport')}</span>
           <span>{t(report.confirmed_at ? 'status.reviewed' : 'status.reported')} · {format.dateTime(new Date(report.finalised_at))}</span>
         </Link></li>)}
       </ul>

@@ -40,5 +40,5 @@ export async function validatePhoto(request: Request) {
     throw new WorkflowError(415)
   }
   if (photo.length > maxPhotoBytes) throw new WorkflowError(413)
-  return {photo, digest: createHash('sha256').update(raw).digest('hex')}
+  return {photo, original: raw, digest: createHash('sha256').update(raw).digest('hex')}
 }

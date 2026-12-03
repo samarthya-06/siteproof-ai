@@ -5,16 +5,17 @@ import {getAccess} from '@/lib/supabase/access'
 import {supabaseConfig} from '@/lib/supabase/config'
 import {confirmationInput, issueAction, listInput, reportInput, statuses, priorities} from '@/lib/workflow/domain'
 import {listIssues, listReports, readIssue, readReport, result, WorkflowError} from '@/lib/workflow/data'
+import {validateReportUpload} from '@/lib/media/report-upload'
 import {boundedBody, validatePhoto} from '@/lib/workflow/photo'
 
 type Context = {params: Promise<{workflow: string[]}>}
 const headers = {'Cache-Control': 'private, no-store'}
 const json = (data: unknown) => NextResponse.json(data, {headers})
-function storage() {
+function storage(bucket = 'resolution-evidence') {
   const config = supabaseConfig()
   const secret = process.env.SITEPROOF_EVIDENCE_STORAGE_KEY
   if (!config || !secret) throw new WorkflowError(503)
-  return createClient(config.url, secret, {auth: {persistSession: false, autoRefreshToken: false}}).storage.from('resolution-evidence')
+  return createClient(config.url, secret, {auth: {persistSession: false, autoRefreshToken: false}}).storage.from(bucket)
 }
 async function body(request: Request): Promise<unknown> {
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') throw new WorkflowError(415)
@@ -34,13 +35,25 @@ async function handle(request: Request, context: Context) {
     if (access.status !== 'active') throw new WorkflowError(access.status === 'unauthenticated' ? 401 : access.status === 'inactive' ? 403 : 503)
     const {client, profile} = access
     if (profile.role === 'admin') throw new WorkflowError(404)
-    const id = rawId === undefined ? undefined : z.uuid().parse(rawId)
+    const id = rawId === undefined ? undefined : z.uuid().parse(rawId).toLowerCase()
     if (kind === 'reports') {
       if (method === 'GET' && segments.length === 1) return json(await listReports(access, listInput.parse(Object.fromEntries(new URL(request.url).searchParams))))
       if (method === 'GET' && id && segments.length === 2) return json(await readReport(access, id))
       if (method === 'POST' && segments.length === 1) {
         const input = reportInput.parse(await body(request))
-        return json(result(await client.rpc('reserve_text_report', {client_id: input.clientReportId, site: input.siteId, captured: input.capturedAt, body: input.notes})))
+        return json(result(await client.rpc('reserve_report', {client_id: input.clientReportId, site: input.siteId, captured: input.capturedAt, body: input.notes ?? null, manifest: input.media})))
+      }
+      if (method === 'PUT' && id && segments.length === 4 && operation === 'media') {
+        const mediaId = z.uuid().parse(rawAttachment).toLowerCase()
+        const slot = result(await client.rpc('report_upload_slot', {target: id, media_id: mediaId}))
+        const {raw, metadata} = await validateReportUpload(request, slot)
+        if (slot.ready) return json({id: slot.id, ready: true})
+        const upload = await storage('report-evidence').upload(id + '/' + slot.id, raw, {
+          contentType: slot.mime, cacheControl: '0', upsert: false, metadata,
+        })
+        const completion = await client.rpc('finish_report_media', {target: id, media_id: mediaId})
+        if (upload.error && completion.error?.code === 'PT409') throw new WorkflowError(503)
+        return json(result(completion))
       }
       if (method === 'POST' && id && segments.length === 3 && operation === 'finalise') {
         return json(result(await client.rpc('finalise_text_report', {target: id})))
@@ -61,7 +74,7 @@ async function handle(request: Request, context: Context) {
         return json(result(await client.rpc('change_issue', {target: id, expected_version: expectedVersion, change})))
       }
       if (method === 'PUT' && id && segments.length === 4 && operation === 'attachments') {
-        const attachment = z.uuid().parse(rawAttachment)
+        const attachment = z.uuid().parse(rawAttachment).toLowerCase()
         const visible = result(await client.from('issues').select('assignee_id').eq('id', id).maybeSingle())
         if (!visible) throw new WorkflowError(404)
         if (visible.assignee_id !== profile.id) throw new WorkflowError(403)
@@ -76,9 +89,12 @@ async function handle(request: Request, context: Context) {
       }
     }
     if (kind === 'media' && id && segments.length === 3 && operation === 'access' && method === 'GET') {
-      const media = result(await client.from('issue_attachments').select('issue_id').eq('id', id).eq('ready', true).maybeSingle())
-      if (!media) throw new WorkflowError(404)
-      const signed = await storage().createSignedUrl(media.issue_id + '/' + id, 60)
+      const source = new URL(request.url).searchParams.get('source')
+      const media = source === 'report' ? null : result(await client.from('issue_attachments').select('issue_id').eq('id', id).eq('ready', true).maybeSingle())
+      const reportMedia = media ? null : result(await client.from('report_media').select('report_id').eq('id', id).maybeSingle())
+      const parent = media?.issue_id ?? reportMedia?.report_id
+      if (!parent) throw new WorkflowError(404)
+      const signed = await storage(media ? 'resolution-evidence' : 'report-evidence').createSignedUrl(parent + '/' + id, 60)
       if (signed.error || !signed.data) throw new WorkflowError(503)
       return json({url: signed.data.signedUrl, expiresIn: 60})
     }

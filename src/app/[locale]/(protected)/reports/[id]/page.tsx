@@ -1,6 +1,7 @@
 import {getTranslations} from 'next-intl/server'
 import {notFound} from 'next/navigation'
 import {z} from 'zod'
+import {ReportMediaPreview} from '@/components/media/preview'
 import {Drafts} from '@/components/workflow/drafts'
 import {Link} from '@/i18n/navigation'
 import {requireEmployee} from '@/lib/supabase/access'
@@ -10,7 +11,7 @@ export default async function ReportDetail({params}: {params: Promise<{id: strin
   const access = await requireEmployee()
   const {id} = await params
   if (!z.uuid().safeParse(id).success) notFound()
-  const {report, issues} = await readReport(access, id).catch(error => {
+  const {report, issues, media} = await readReport(access, id).catch(error => {
     if (error instanceof WorkflowError && error.status === 404) notFound()
     throw error
   })
@@ -18,7 +19,11 @@ export default async function ReportDetail({params}: {params: Promise<{id: strin
   return (
     <article className="max-w-xl space-y-5">
       <h1 className="text-2xl font-semibold">{t('reports.original')}</h1>
-      <p className="whitespace-pre-wrap break-words border border-line bg-surface p-4">{report.notes}</p>
+      {report.notes && <p className="whitespace-pre-wrap break-words border border-line bg-surface p-4">{report.notes}</p>}
+      {media.length > 0 && <section className="space-y-2">
+        <h2 className="font-semibold">{t('media.evidence')}</h2>
+        {media.map(item => <ReportMediaPreview key={item.id} id={item.id} kind={item.kind} />)}
+      </section>}
       <p>{t(report.confirmed_at ? 'status.reviewed' : 'status.reported')}</p>
       {issues.map(issue => <Link className="block min-h-12 py-2 font-semibold text-primary" key={issue.id} href={'/work/' + issue.id}>
         {issue.title} · {t('status.' + issue.status)}

@@ -22,12 +22,12 @@ export default async function Layout({children, params}: {children: ReactNode; p
   if (!hasLocale(routing.locales, locale)) notFound()
   setRequestLocale(locale)
   const [t, messages] = await Promise.all([getTranslations(), getMessages()])
-  const {nav, shell, workflow, category, priority} = messages
+  const {nav, shell, workflow, category, priority, media} = messages
 
   return (
     <html lang={locale}>
       <body>
-        <NextIntlClientProvider messages={{nav, shell, workflow, category, priority}}>
+        <NextIntlClientProvider messages={{nav, shell, workflow, category, priority, media}}>
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:p-3">{t('nav.skip')}</a>
           <header className="border-b border-line">
             <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 px-4 py-1 md:px-6">

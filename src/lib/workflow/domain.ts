@@ -6,10 +6,21 @@ export const statuses = ['reviewed', 'assigned', 'in_progress', 'resolved', 'ver
 
 const id = z.uuid()
 const text = (max: number) => z.string().trim().min(1).max(max)
+export const maxReportMediaBytes = 3 * 1024 * 1024
+const mediaFields = {clientMediaId: id, size: z.number().int().positive().max(maxReportMediaBytes), sha256: z.string().regex(/^[0-9a-f]{64}$/)}
+export const reportMediaInput = z.discriminatedUnion('kind', [
+  z.object({...mediaFields, kind: z.literal('photo'), mime: z.enum(['image/jpeg', 'image/png'])}).strict(),
+  z.object({...mediaFields, kind: z.literal('voice'), mime: z.literal('audio/wav')}).strict(),
+])
+export type ReportMediaInput = z.infer<typeof reportMediaInput>
 export const reportInput = z.object({
-  clientReportId: id, siteId: id, capturedAt: z.iso.datetime({offset: true}), notes: text(4000),
-  media: z.tuple([]),
-}).strict()
+  clientReportId: id, siteId: id, capturedAt: z.iso.datetime({offset: true}),
+  notes: z.string().trim().max(4000).optional(), media: z.array(reportMediaInput).max(3),
+}).strict().refine(({notes, media}) =>
+  Boolean(notes || media.length)
+  && new Set(media.map(item => item.clientMediaId.toLowerCase())).size === media.length
+  && media.filter(item => item.kind === 'photo').length <= 2
+  && media.filter(item => item.kind === 'voice').length <= 1)
 const draft = z.object({
   title: text(160), description: text(4000), location: text(160),
   category: z.enum(categories), priority: z.enum(priorities),
@@ -26,7 +37,7 @@ export const issueAction = z.discriminatedUnion('action', [
 export const listInput = z.object({after: id.optional(), siteId: id.optional(), projectId: id.optional(), status: z.string().optional()}).strict()
 
 export type Report = {
-  id: string; site_id: string; author_id: string; notes: string; finalised_at: string; confirmed_at: string | null
+  id: string; site_id: string; author_id: string; notes: string | null; finalised_at: string; confirmed_at: string | null
 }
 export type Issue = {
   id: string; report_id: string; title: string; description: string; location: string; site_id: string
@@ -53,4 +64,8 @@ export function deadlineInputValue(dueAt: string | null) {
   if (!dueAt) return ''
   const deadline = new Date(dueAt)
   return new Date(deadline.getTime() - deadline.getTimezoneOffset() * 60_000).toISOString().slice(0, -1)
+}
+
+export type ReportEvidence = {
+  id: string; kind: 'photo' | 'voice'; mime: string; byte_size: number; sha256: string; duration_ms: number | null
 }

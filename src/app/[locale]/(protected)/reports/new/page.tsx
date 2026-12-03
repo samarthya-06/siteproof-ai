@@ -22,7 +22,7 @@ export default async function CreateReport() {
             </select>
           </label>
           <label className="block font-semibold">{t('workflow.reportText')}
-            <textarea name="notes" className={field} rows={5} maxLength={4000} required placeholder={t('create.notesHint')} />
+            <textarea name="notes" className={field} rows={5} maxLength={4000} placeholder={t('create.notesHint')} />
           </label>
         </WorkflowForm>
       ) : <p>{t('access.noSites')}</p>}

@@ -6,7 +6,7 @@ import {boundedBody, maxPhotoBytes, validatePhoto} from '../src/lib/workflow/pho
 const id = '10000000-0000-4000-8000-000000000001'
 
 describe('Phase 3 request boundaries', () => {
-  it('requires text and reserves media for later phases', () => {
+  it('preserves the text-only report contract', () => {
     const base = {clientReportId: id, siteId: id, capturedAt: '2026-12-03T10:00:00Z', notes: '  Missing clamps  ', media: []}
     expect(reportInput.parse(base).notes).toBe('Missing clamps')
     expect(reportInput.safeParse({...base, notes: ' '}).success).toBe(false)
