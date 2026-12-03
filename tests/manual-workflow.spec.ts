@@ -26,7 +26,7 @@ test('manual report to closed and reopened issue', async ({page}) => {
   const note = 'Missing clamps ' + crypto.randomUUID()
   await page.getByLabel('Describe the issue').fill(note)
   await page.getByRole('button', {name: 'Submit report'}).click()
-  await expect(page.getByText(note)).toBeVisible()
+  await expect(page.getByText(note, {exact: true})).toBeVisible()
   const report = page.url()
 
   await login('supervisor')

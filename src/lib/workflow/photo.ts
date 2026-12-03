@@ -4,7 +4,7 @@ import {WorkflowError} from './data'
 
 export const maxPhotoBytes = 3 * 1024 * 1024
 
-export async function boundedBody(request: Request, max: number) {
+export async function boundedBody(request: Pick<Request, 'headers' | 'body'>, max: number) {
   if (Number(request.headers.get('content-length')) > max) throw new WorkflowError(413)
   const reader = request.body?.getReader()
   const chunks: Uint8Array[] = []

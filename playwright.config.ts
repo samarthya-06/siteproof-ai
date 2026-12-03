@@ -13,5 +13,6 @@ export default defineConfig({
     command: (workflowEnabled ? 'npm run build && ' : '') + 'npm run start -- --hostname 127.0.0.1 --port 3100',
     url: 'http://127.0.0.1:3100/en-IN',
     reuseExistingServer: false,
+    env: {SITEPROOF_AI_PROVIDER: 'mock'},
   },
 })

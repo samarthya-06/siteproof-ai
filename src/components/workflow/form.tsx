@@ -11,18 +11,19 @@ import {field, maxUploadSize} from './fields'
 type Mode = 'report' | 'confirm' | 'assign' | 'start' | 'resolve' | 'verify' | 'close' | 'reopen'
 const codes = ['invalid','authentication','forbidden','missing','conflict','tooLarge','badPhoto','tryLater','unavailable']
 
-async function request(url: string, payload?: unknown, file?: File) {
+async function request(url: string, payload?: unknown, file?: File, method = 'POST') {
   const response = await fetch(url, file ? {method: 'PUT', headers: {'Content-Type': file.type}, body: file} :
-    payload !== undefined ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)} : undefined)
+    payload !== undefined ? {method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)} : undefined)
   const data = await response.json()
   if (!response.ok) throw new Error(codes.includes(data.code) ? data.code : 'unavailable')
   return data
 }
 
-export function WorkflowForm({mode, id, version, label, children}: {
-  mode: Mode; id?: string; version?: number; label: string; children?: ReactNode
+export function WorkflowForm({mode, id, version, label, children, saveLabel, onSaved}: {
+  mode: Mode; id?: string; version?: number; label: string; children?: ReactNode; saveLabel?: string; onSaved?: (revision: number) => void
 }) {
   const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
   const [capturing, setCapturing] = useState(false)
   const [files, setFiles] = useState<CapturedMedia[]>([])
@@ -30,6 +31,7 @@ export function WorkflowForm({mode, id, version, label, children}: {
   const router = useRouter()
   const locale = useLocale()
   const t = useTranslations('workflow')
+  const savedLabel = useTranslations('ai')('saved')
   const mediaText = useTranslations('media')
 
   function identity(signature: string) {
@@ -44,6 +46,8 @@ export function WorkflowForm({mode, id, version, label, children}: {
     if (busy || capturing) return
     setBusy(true)
     setError('')
+    setSaved(false)
+    const save = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'save-drafts'
     const form = new FormData(event.currentTarget)
     const value = (key: string) => String(form.get(key) ?? '').trim()
     try {
@@ -60,13 +64,25 @@ export function WorkflowForm({mode, id, version, label, children}: {
         for (const item of files) {
           if (!uploadedMediaIds.includes(item.id)) await request('/api/reports/' + reportId + '/media/' + item.id, undefined, item.file)
         }
-        await request('/api/reports/' + reportId + '/finalise', {})
+        const path = '/api/reports/' + reportId
+        await request(path + '/finalise', {})
+        try {
+          const first = await request(path + '/ai', {})
+          if (first.status === 'extracting' && first.stage === 'extract') await request(path + '/ai', {})
+        } catch {
+          // The report is already saved. The supervisor can resume from its review screen.
+        }
         router.push('/' + locale + '/reports/' + reportId)
       } else if (mode === 'confirm') {
         const drafts = form.getAll('title').map((_, index) => Object.fromEntries(
-          ['title', 'description', 'location', 'category', 'priority'].map(name => [name, form.getAll(name)[index]]),
+          ['title', 'description', 'location', 'category', 'priority'].map(name => [name, name === 'location' ? String(form.getAll(name)[index] ?? '').trim() || null : form.getAll(name)[index]]),
         ))
-        await request('/api/reports/' + id + '/confirm', {expectedRevision: 0, drafts})
+        const payload = {expectedRevision: version ?? 0, drafts}
+        if (save) {
+          const {revision} = await request('/api/reports/' + id + '/drafts', payload, undefined, 'PATCH')
+          onSaved?.(revision)
+          setSaved(true)
+        } else await request('/api/reports/' + id + '/confirm', payload)
         router.refresh()
       } else {
         let fields = {}
@@ -99,7 +115,11 @@ export function WorkflowForm({mode, id, version, label, children}: {
       {children}
       {mode === 'report' && <ReportMediaCapture files={files} setFiles={setFiles} disabled={busy} onBusy={setCapturing} />}
       {error && <p className="text-red-800" role="alert">{mode === 'report' && error === 'badPhoto' ? mediaText('invalidUpload') : t(error)}</p>}
-      <Button type="submit" disabled={busy || capturing}>{busy ? t('saving') : mode === 'report' && error ? mediaText('retry') : label}</Button>
+      {saved && <p role="status">{savedLabel}</p>}
+      <div className="flex flex-wrap gap-2">
+        {saveLabel && <Button type="submit" value="save-drafts" variant="outline" disabled={busy}>{saveLabel}</Button>}
+        <Button type="submit" disabled={busy || capturing}>{busy ? t('saving') : mode === 'report' && error ? mediaText('retry') : label}</Button>
+      </div>
     </form>
   )
 }

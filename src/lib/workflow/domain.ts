@@ -21,11 +21,12 @@ export const reportInput = z.object({
   && new Set(media.map(item => item.clientMediaId.toLowerCase())).size === media.length
   && media.filter(item => item.kind === 'photo').length <= 2
   && media.filter(item => item.kind === 'voice').length <= 1)
-const draft = z.object({
-  title: text(160), description: text(4000), location: text(160),
+export const reviewDraft = z.object({
+  title: text(160), description: text(4000), location: text(160).nullable(),
   category: z.enum(categories), priority: z.enum(priorities),
 }).strict()
-export const confirmationInput = z.object({expectedRevision: z.literal(0), drafts: z.array(draft).min(1).max(20)}).strict()
+export const confirmationInput = z.object({expectedRevision: z.number().int().min(0).max(2_147_483_647), drafts: z.array(reviewDraft).min(1).max(20)}).strict()
+export type ReviewDraft = z.infer<typeof reviewDraft>
 const version = z.number().int().min(2).max(2_147_483_647)
 export const issueAction = z.discriminatedUnion('action', [
   z.object({action: z.literal('assign'), expectedVersion: version, assigneeId: id, departmentId: id, dueAt: z.iso.datetime({offset: true}),
@@ -40,7 +41,7 @@ export type Report = {
   id: string; site_id: string; author_id: string; notes: string | null; finalised_at: string; confirmed_at: string | null
 }
 export type Issue = {
-  id: string; report_id: string; title: string; description: string; location: string; site_id: string
+  id: string; report_id: string; title: string; description: string; location: string | null; site_id: string
   category: typeof categories[number]; status: typeof statuses[number]; priority: typeof priorities[number]
   assignee_id: string | null; department_id: string | null; due_at: string | null
   blocks_installation: boolean; version: number; work_cycle: number

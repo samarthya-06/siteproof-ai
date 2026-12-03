@@ -31,7 +31,7 @@ export default async function IssueDetail({params}: {params: Promise<{id: string
     <article className="max-w-xl space-y-5">
       <h1 className="break-words text-2xl font-semibold">{issue.title}</h1>
       <p>{t('status.' + issue.status)} · {t('priority.' + issue.priority)} · {t('category.' + issue.category)}</p>
-      <p>{t('workflow.location')} · {issue.location}</p>
+      <p>{t('workflow.location')} · {issue.location ?? t('ai.unknown')}</p>
       {issue.due_at && <p>{t('workflow.deadline')} · {format.dateTime(new Date(issue.due_at), {dateStyle: 'medium', timeStyle: 'short'})}</p>}
       <p className="whitespace-pre-wrap break-words border border-line bg-surface p-4">{issue.description}</p>
       {issue.category === 'safety_concern' && <p className="border-l-4 border-amber-600 bg-amber-50 p-3">{t('workflow.safety')}</p>}

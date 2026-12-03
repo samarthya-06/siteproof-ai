@@ -1,8 +1,8 @@
-import {createClient} from '@supabase/supabase-js'
 import {NextResponse} from 'next/server'
 import {z} from 'zod'
 import {getAccess} from '@/lib/supabase/access'
-import {supabaseConfig} from '@/lib/supabase/config'
+import {evidenceClient} from '@/lib/supabase/evidence'
+import {processReport} from '@/lib/ai/process'
 import {confirmationInput, issueAction, listInput, reportInput, statuses, priorities} from '@/lib/workflow/domain'
 import {listIssues, listReports, readIssue, readReport, result, WorkflowError} from '@/lib/workflow/data'
 import {validateReportUpload} from '@/lib/media/report-upload'
@@ -12,10 +12,7 @@ type Context = {params: Promise<{workflow: string[]}>}
 const headers = {'Cache-Control': 'private, no-store'}
 const json = (data: unknown) => NextResponse.json(data, {headers})
 function storage(bucket = 'resolution-evidence') {
-  const config = supabaseConfig()
-  const secret = process.env.SITEPROOF_EVIDENCE_STORAGE_KEY
-  if (!config || !secret) throw new WorkflowError(503)
-  return createClient(config.url, secret, {auth: {persistSession: false, autoRefreshToken: false}}).storage.from(bucket)
+  return evidenceClient().storage.from(bucket)
 }
 async function body(request: Request): Promise<unknown> {
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') throw new WorkflowError(415)
@@ -57,6 +54,13 @@ async function handle(request: Request, context: Context) {
       }
       if (method === 'POST' && id && segments.length === 3 && operation === 'finalise') {
         return json(result(await client.rpc('finalise_text_report', {target: id})))
+      }
+      if (method === 'POST' && id && segments.length === 3 && operation === 'ai') {
+        return json(await processReport(access, id))
+      }
+      if (method === 'PATCH' && id && segments.length === 3 && operation === 'drafts') {
+        const input = confirmationInput.parse(await body(request))
+        return json(result(await client.rpc('save_report_drafts', {target: id, expected_revision: input.expectedRevision, drafts: input.drafts})))
       }
       if (method === 'POST' && id && segments.length === 3 && operation === 'confirm') {
         const input = confirmationInput.parse(await body(request))
@@ -109,3 +113,4 @@ async function handle(request: Request, context: Context) {
 export const GET = handle
 export const POST = handle
 export const PUT = handle
+export const PATCH = handle
