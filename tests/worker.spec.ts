@@ -2,71 +2,54 @@ import {expect, test} from '@playwright/test'
 
 test.use({viewport: {width: 360, height: 800}})
 
-test('worker navigation and report preview', async ({page}) => {
-  await page.goto('/en-IN')
-  await expect(page.getByRole('heading', {name: 'Hello, Meera'})).toBeVisible()
-  const nav = page.getByRole('navigation', {name: 'Worker navigation'})
-  await nav.getByRole('link', {name: 'My Reports'}).click()
-  await page.getByRole('link', {name: /Clamps missing/}).click()
-  await expect(page.getByText(/two clamps missing/)).toHaveAttribute('lang', 'mr-IN')
-  await nav.getByRole('link', {name: 'My Work'}).click()
-  await expect(page.getByRole('heading', {name: 'No assigned work'})).toBeVisible()
-  await nav.getByRole('link', {name: 'Profile'}).click()
-  await expect(page.getByText(/DEMO-104/)).toBeVisible()
-  await nav.getByRole('link', {name: 'Home'}).click()
-  const report = page.getByRole('link', {name: 'Report an issue'})
-  const touchTargets = [report, ...await nav.getByRole('link').all()]
-  for (const target of touchTargets) {
-    const bounds = await target.boundingBox()
-    expect(bounds?.width).toBeGreaterThanOrEqual(48)
-    expect(bounds?.height).toBeGreaterThanOrEqual(48)
+test('protected routes and API require an employee session', async ({page, request}) => {
+  for (const route of ['', '/reports', '/reports/new', '/work', '/profile']) {
+    await page.goto('/en-IN' + route)
+    await expect(page).toHaveURL(/\/en-IN\/login$/)
+    await expect(page.getByRole('heading', {name: 'Employee sign-in'})).toBeVisible()
+    await expect(page.getByRole('navigation', {name: 'Worker navigation'})).toHaveCount(0)
   }
-  await report.click()
-  await page.getByLabel('Reported location').fill('Level 3')
-  await page.getByLabel('Notes (optional)').press('Enter')
-  await expect(page.getByLabel('Reported location')).toHaveValue('Level 3')
-  for (const name of ['Take a photo', 'Record a voice note', 'Submit report']) {
-    await expect(page.getByRole('button', {name})).toBeDisabled()
-  }
-  await expect(page.getByText('Submitting and saving are unavailable in this preview.')).toBeVisible()
-  await expect(page.getByText(/^(Submitted|Synced|AI Completed)$/)).toHaveCount(0)
-  await page.goto('/en-IN/reports/unknown')
-  await expect(page.getByRole('heading', {name: 'This page could not be found.'})).toBeVisible()
+  const response = await request.get('/api/sites')
+  expect(response.status()).toBe(401)
+  expect(response.headers()['cache-control']).toContain('no-store')
+  await expect(response.json()).resolves.toMatchObject({code: 'authentication_required'})
 })
 
-test('language links preserve the page and remember preference', async ({page}) => {
-  await page.goto('/en-IN/reports/new')
+test('login language links preserve the page and remember preference', async ({page}) => {
+  await page.goto('/en-IN/login')
   await page.getByRole('link', {name: 'हिन्दी'}).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi-IN')
-  await expect(page.getByRole('heading', {name: 'समस्या की रिपोर्ट करें'})).toBeVisible()
-  await expect(page.getByLabel('समस्या कहाँ है?')).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'कर्मचारी साइन इन'})).toBeVisible()
+  await expect(page.getByLabel('कार्यस्थल का ईमेल')).toBeVisible()
   await page.getByRole('link', {name: 'मराठी'}).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'mr-IN')
-  await expect(page.getByRole('heading', {name: 'समस्येचा अहवाल द्या'})).toBeVisible()
-  await expect(page.getByLabel('समस्या कुठे आहे?')).toBeVisible()
+  await expect(page.getByLabel('कामाचा ईमेल')).toBeVisible()
   await page.goto('/')
-  await expect(page).toHaveURL(/\/mr-IN$/)
+  await expect(page).toHaveURL(/\/mr-IN\/login$/)
   await page.getByRole('link', {name: 'English'}).click()
-  await expect(page.getByRole('heading', {name: 'Hello, Meera'})).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Employee sign-in'})).toBeVisible()
 })
 
 test('connectivity reflects browser events and qualifies server reachability', async ({page, context}) => {
-  await page.goto('/en-IN')
-  await expect(page.getByRole('banner').getByRole('status')).toContainText('Browser online')
+  await page.goto('/en-IN/login')
+  const status = page.getByRole('banner').getByRole('status')
+  await expect(status).toContainText('Browser online')
   await context.setOffline(true)
-  await expect(page.getByRole('banner').getByRole('status')).toContainText('Browser offline')
-  await expect(page.getByRole('banner').getByRole('status')).toContainText('Server reachability is unchecked.')
+  await expect(status).toContainText('Browser offline')
+  await expect(status).toContainText('Server reachability is unchecked.')
   await context.setOffline(false)
-  await expect(page.getByRole('banner').getByRole('status')).toContainText('Browser online')
+  await expect(status).toContainText('Browser online')
 })
 
 for (const width of [320, 360, 390, 412, 768, 1440]) {
-  test(`worker pages reflow at ${width}px`, async ({page}) => {
+  test(`employee login reflows at ${width}px`, async ({page}) => {
     await page.setViewportSize({width, height: 800})
-    for (const path of ['', '/reports/new', '/reports', '/reports/SP-103', '/work', '/profile']) {
-      await page.goto('/mr-IN' + path)
-      await expect(page.getByRole('heading', {level: 1})).toBeVisible()
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await page.goto('/mr-IN/login')
+    await expect(page.getByRole('heading', {level: 1})).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    for (const field of ['कामाचा ईमेल', 'पासवर्ड']) {
+      const bounds = await page.getByLabel(field).boundingBox()
+      expect(bounds?.height).toBeGreaterThanOrEqual(48)
     }
   })
 }
