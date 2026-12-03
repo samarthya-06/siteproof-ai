@@ -1,0 +1,11 @@
+{
+  "nav": {"home":"Home","reports":"My Reports","work":"My Work","profile":"Profile","label":"Worker navigation","skip":"Skip to content"},
+  "shell": {"preview":"Demo workspace · Fictional data","language":"Language","online":"Browser online","offline":"Browser offline","checking":"Checking browser connection","hint":"Browser connection hint. Server reachability is unchecked.","loading":"Loading workspace…","error":"This page could not load.","reload":"Reload page","missing":"This page could not be found.","backHome":"Back to home"},
+  "home": {"greeting":"Hello, {name}","site":"Assigned site","tower":"Tower {tower}","report":"Report an issue","recent":"Recent reports","all":"View all","reportCount":"{count, plural, one {# demo report} other {# demo reports}}","workCount":"{count, plural, one {# assignment} other {# assignments}}"},
+  "reports": {"title":"My Reports","empty":"There are no demo reports yet.","back":"Back to My Reports","original":"Original report note","date":"Report date","status":"Demo status"},
+  "kind": {"shortage":"Clamps missing on Level 3","drawing":"Base channel drawing mismatch","readiness":"Landing access cleared"},
+  "status": {"reviewed":"Reviewed","assigned":"Assigned","closed":"Closed"},
+  "create": {"title":"Report an issue","intro":"Preview only. Use sample details. Entries are discarded when you leave or reload.","location":"Reported location","locationHint":"e.g. Level 3, east stairwell","evidence":"Photo and voice","photo":"Take a photo","voice":"Record a voice note","mediaUnavailable":"Photo and voice capture are unavailable in this preview.","notes":"Notes (optional)","notesHint":"Describe what you noticed","safetyTitle":"Immediate safety concern?","safety":"Contact qualified site personnel now and follow the site’s emergency procedure. This preview does not send alerts.","submit":"Submit report","submitUnavailable":"Submitting and saving are unavailable in this preview."},
+  "work": {"title":"My Work","emptyTitle":"No assigned work","empty":"There are no assignments for this demo worker."},
+  "profile": {"title":"Profile","employee":"Demo employee ID","preferences":"Language preferences"}
+}

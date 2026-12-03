@@ -14,6 +14,13 @@ Each phase is reviewed independently and depends on approval of its predecessor.
 
 P1 and P2 are separately authorised after P0. If time is short, complete the online manual slice first, then carry the same workflow through offline capture and provider-assisted review.
 
+## Deferred Phase 1 review findings
+
+- Phase 3: introduce separate Report and Issue domain types when implementing database-backed workflows.
+- Phase 4: add Android mobile emulation, touch interaction and media permission tests.
+- Subsequent frontend work: add keyboard navigation and focus-obscuration checks.
+- Device verification remains pending for physical Android and screen readers.
+
 ## Decision gates
 
 - Phase 1 confirms stable package pins, npm peer resolution, compatible TS tooling and 360px locale rendering.
