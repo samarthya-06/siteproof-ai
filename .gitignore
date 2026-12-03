@@ -1,0 +1,36 @@
+# Local environment and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+
+# Dependencies and generated output
+node_modules/
+.next/
+out/
+dist/
+build/
+.vercel/
+coverage/
+.vitest/
+playwright-report/
+playwright/.auth/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+supabase/.temp/
+*.log
+.DS_Store
+
+# Local credentials, private evidence and provider evaluation output
+/secrets/
+/private-data/
+/recordings/
+/eval-output/
+
+# Local third-party design reference
+/DESIGN.md
