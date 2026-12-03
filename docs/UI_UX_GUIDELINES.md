@@ -1,6 +1,6 @@
 # UI and UX guidelines
 
-Use the palette, flat surfaces and 4px grid in [DESIGN.md](../DESIGN.md). This is an original field interface. Take issue ownership and history cues from Linear and short, single-task mobile flows from Uber. Use SiteProof's own product identity. [Carbon-inspired reference](https://getdesign.md/ibm/design-md)
+Use the palette, flat surfaces and 4px grid defined here. The ignored local `DESIGN.md` is optional. Fresh clones and CI use these committed guidelines. This is an original field interface. Take issue ownership and history cues from Linear and short, single-task mobile flows from Uber. Use SiteProof's own product identity. [Carbon-inspired reference](https://getdesign.md/ibm/design-md)
 
 | Token | Field UI rule |
 | --- | --- |

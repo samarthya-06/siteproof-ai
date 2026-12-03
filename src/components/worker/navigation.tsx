@@ -1,0 +1,58 @@
+'use client'
+
+import {useLocale, useTranslations} from 'next-intl'
+import {BriefcaseBusiness, ClipboardList, House, Languages, UserRound} from 'lucide-react'
+import {Link, usePathname} from '@/i18n/navigation'
+import {cn} from '@/lib/utils'
+
+const navigation = [
+  {href: '/', key: 'home', icon: House},
+  {href: '/reports', key: 'reports', icon: ClipboardList},
+  {href: '/work', key: 'work', icon: BriefcaseBusiness},
+  {href: '/profile', key: 'profile', icon: UserRound},
+] as const
+
+export function WorkerNavigation() {
+  const path = usePathname()
+  const t = useTranslations('nav')
+
+  return (
+    <nav aria-label={t('label')} className="worker-nav fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white md:static md:border-0">
+      <ul className="mx-auto grid max-w-4xl grid-cols-4 md:flex md:gap-2">
+        {navigation.map(({href, key, icon: Icon}) => {
+          const current = path === href || (href !== '/' && path.startsWith(href + '/'))
+          return (
+            <li key={href}>
+              <Link href={href} aria-current={path === href ? 'page' : current ? 'location' : undefined}
+                className={cn('flex min-h-14 items-center justify-center gap-1 border-t-2 border-transparent px-1 py-1.5 text-center text-sm leading-snug md:min-h-12 md:gap-2 md:px-3 max-md:flex-col', current ? 'border-t-primary bg-[#edf5ff] font-semibold text-primary' : 'text-muted hover:bg-surface')}>
+                <Icon size={20} aria-hidden />
+                <span>{t(key)}</span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+const languages = {'en-IN': 'English', 'hi-IN': 'हिन्दी', 'mr-IN': 'मराठी'} as const
+
+export function LanguageLinks() {
+  const path = usePathname()
+  const activeLocale = useLocale()
+  const t = useTranslations('shell')
+
+  return (
+    <nav aria-label={t('language')} className="flex flex-wrap items-center gap-1">
+      <Languages className="mr-1 text-muted" size={20} aria-hidden />
+      {Object.entries(languages).map(([locale, label]) => (
+        <Link key={locale} href={path} locale={locale} hrefLang={locale} lang={locale}
+          aria-current={activeLocale === locale ? 'true' : undefined}
+          className={cn('inline-flex min-h-12 min-w-12 items-center justify-center rounded-sm px-2 text-sm', activeLocale === locale ? 'bg-[#edf5ff] font-semibold text-primary' : 'text-muted hover:bg-surface')}>
+          {label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
