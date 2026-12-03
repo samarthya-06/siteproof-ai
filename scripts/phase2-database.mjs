@@ -45,7 +45,7 @@ function runSql(file, transactional = false) {
       PGDATABASE: 'postgres',
       PGPASSWORD: databasePassword,
       PGSSLMODE: 'verify-full',
-      PGSSLROOTCERT: 'system',
+      PGSSLROOTCERT: process.env.SITEPROOF_DATABASE_CA_FILE || 'system',
       PGCONNECT_TIMEOUT: '10',
     },
   })
