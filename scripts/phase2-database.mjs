@@ -8,7 +8,7 @@ const hostname = ref + '.supabase.co'
 const {NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
   SITEPROOF_DATABASE_URL: databaseUrl, SITEPROOF_SUPABASE_ADMIN_KEY: adminKey} = process.env
 const command = process.argv[2]
-if (!['migrate', 'migrate-phase3', 'seed'].includes(command)) throw Error('Choose migrate, migrate-phase3 or seed')
+if (!['migrate', 'migrate-phase3', 'migrate-phase4', 'seed'].includes(command)) throw Error('Choose migrate, migrate-phase3, migrate-phase4 or seed')
 if (!url || new URL(url).origin !== 'https://' + hostname || !key || !databaseUrl) {
   throw Error('Provide public configuration and SITEPROOF_DATABASE_URL for the approved SiteProof project')
 }
@@ -56,6 +56,8 @@ if (command === 'migrate') {
   runSql('supabase/migrations/20261203000100_auth_context.sql')
 } else if (command === 'migrate-phase3') {
   runSql('supabase/migrations/20261203000200_manual_workflow.sql')
+} else if (command === 'migrate-phase4') {
+  runSql('supabase/migrations/20261203000300_report_media.sql')
 } else {
   if (!adminKey) throw Error('Provide SITEPROOF_SUPABASE_ADMIN_KEY for account provisioning')
   const settings = await fetch(url + '/auth/v1/settings', {headers: {apikey: key}})
