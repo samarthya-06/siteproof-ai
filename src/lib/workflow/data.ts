@@ -1,3 +1,4 @@
+import type {ReportAI} from '@/lib/ai/schema'
 import type {requireEmployee} from '@/lib/supabase/access'
 import type {Attachment, Issue, IssueEvent, Report, ReportEvidence} from './domain'
 
@@ -30,7 +31,14 @@ export async function listReports({client}: Employee, filters: Filters = {}) {
   else if (filters.status === 'reviewed') query = query.not('confirmed_at', 'is', null)
   else if (filters.status) throw new WorkflowError(400)
   const rows = result(await query.returns<Report[]>()) ?? []
-  return {reports: rows.slice(0, limit), nextCursor: rows.length > limit ? rows[limit - 1].id : null}
+  const page = rows.slice(0, limit)
+  const states = page.length ? result(await client.from('report_ai').select('report_id,status')
+    .in('report_id', page.map(report => report.id)).returns<{report_id: string; status: ReportAI['status']}[]>()) : []
+  const statusByReport = new Map(states?.map(({report_id, status}) => [report_id, status]))
+  return {
+    reports: page.map(report => ({...report, aiStatus: statusByReport.get(report.id) ?? null})),
+    nextCursor: rows.length > limit ? rows[limit - 1].id : null,
+  }
 }
 
 export async function listIssues({client}: Employee, filters: Filters & {reportId?: string; assigneeId?: string} = {}) {
@@ -49,11 +57,13 @@ export async function listIssues({client}: Employee, filters: Filters & {reportI
 export async function readReport(access: Employee, id: string) {
   const report = result(await access.client.from('reports').select(reportColumns).eq('id', id).maybeSingle().overrideTypes<Report | null, {merge: false}>())
   if (!report) throw new WorkflowError(404)
-  const [{issues}, media] = await Promise.all([
+  const [{issues}, media, ai] = await Promise.all([
     listIssues(access, {reportId: id}),
     access.client.from('report_media').select('id,kind,mime,byte_size,sha256,duration_ms').eq('report_id', id).order('created_at').returns<ReportEvidence[]>(),
+    access.client.from('report_ai').select('status,stage,transcription_attempts,extraction_attempts,lease_expires_at,retry_at,error_code,transcript,proposals,draft_revision,review_drafts')
+      .eq('report_id', id).maybeSingle().overrideTypes<ReportAI | null, {merge: false}>(),
   ])
-  return {report, issues, media: result(media) ?? []}
+  return {report, issues, media: result(media) ?? [], ai: result(ai)}
 }
 
 export async function readIssue({client}: Employee, id: string) {

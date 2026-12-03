@@ -53,3 +53,25 @@ The hosted opt-in accepts only project `fwhnqhwssksnuyiwcahq`. The test creates 
 Each raw upload is capped at 3 MiB, below [Vercel’s default 4.5 MB function limit](https://vercel.com/docs/functions/limitations) and the [Supabase standard upload recommendation](https://supabase.com/docs/guides/storage/uploads/standard-uploads). Capture supports two JPEG photos and one 30-second, 16 kHz mono PCM WAV using AudioWorklet. WAV gives the server a duration derived from validated sample bytes, independent of browser-reported duration.
 
 Pending work for Phase 4 includes Dexie, PWA installation, a persistent offline queue, background sync, and abandoned-reservation cleanup. This slice retries the unchanged report and remaining uploads in the open form. A reload or leaving the form loses the local draft.
+
+## Phase 5 AI review drafts
+
+After Phase 4, apply the incremental migration locally with the other migrations. For an approved hosted migration use the same verified-TLS operator and dedicated project checks.
+
+```sh
+node --env-file=.env.local scripts/phase2-database.mjs migrate-phase5
+```
+
+AI uses mocks by default. To list generation-capable models available to the configured Gemini account without sending evidence or generating content, run:
+
+```sh
+node --env-file=.env.local scripts/list-gemini-models.mjs
+```
+
+Live mode requires server-only `SITEPROOF_AI_PROVIDER=live`, `SARVAM_API_KEY`, `GEMINI_API_KEY` and a text-output `GEMINI_FLASH_MODEL` supporting image input and structured output. Only enable live mode with approved demo evidence. The report form starts processing after finalisation using separate foreground requests. A supervisor can resume or retry processing from the report. Review and manual confirmation stay available throughout. Background queues, advanced offline sync and autonomous actions are deferred.
+
+The paid smoke test synthesises speech with macOS `say` and converts it with `ffmpeg`. It creates its own sample photo and notes. Run only with explicit provider-call approval:
+
+```sh
+SITEPROOF_RUN_PAID_AI_SMOKE=1 node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/ai-provider.live.test.ts
+```

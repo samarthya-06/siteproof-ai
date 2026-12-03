@@ -12,6 +12,7 @@ sql -f supabase/migrations/20261203000100_auth_context.sql
 sql -1 -f supabase/phase2-demo.sql
 sql -f supabase/migrations/20261203000200_manual_workflow.sql
 sql -f supabase/migrations/20261203000300_report_media.sql
+sql -f supabase/migrations/20261203000400_report_ai.sql
 sql -f tests/sql/manual-prime.sql >"$proof/prime.log"
 sql -f tests/sql/manual-confirm.sql >"$proof/confirm-a.log" &
 first=$!
@@ -21,6 +22,16 @@ wait "$first"
 wait "$second"
 cmp "$proof/confirm-a.log" "$proof/confirm-b.log"
 sql -f tests/sql/manual-lifecycle.sql >"$proof/lifecycle.log"
+target=$(sql -At -f tests/sql/ai-prime.sql)
+sql -At -v target="$target" -f tests/sql/ai-claim.sql >"$proof/ai-a.log" &
+first=$!
+sql -At -v target="$target" -f tests/sql/ai-claim.sql >"$proof/ai-b.log" &
+second=$!
+wait "$first"
+wait "$second"
+[ "$(sort "$proof/ai-a.log" "$proof/ai-b.log")" = "$(printf 'extracting\nrunning')" ]
+sql -v target="$target" -f tests/sql/report-ai.sql >"$proof/ai.log"
+echo 'PASS: concurrent AI claims, stage leases, retry, tenant scope and atomic manual fallback'
 sql -f tests/sql/report-media.sql >"$proof/report-media.log"
 echo 'PASS: report media, interrupted uploads, replay, scoped access and finalisation'
 echo 'PASS: concurrent confirmation, replay, scoped lifecycle, audit rollback, private storage policy and work cycles'

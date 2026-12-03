@@ -24,6 +24,7 @@ it('requires opt-in, synthetic credentials and the exact hosted project', () => 
 it.each([
   ['migrate-phase3', '20261203000200_manual_workflow.sql'],
   ['migrate-phase4', '20261203000300_report_media.sql'],
+  ['migrate-phase5', '20261203000400_report_ai.sql'],
 ])('pins %s to its SQL file, the approved database and verified TLS', (command, file) => {
   const directory = mkdtempSync(join(tmpdir(), 'siteproof-operator-'))
   try {
