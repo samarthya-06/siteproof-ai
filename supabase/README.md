@@ -20,3 +20,7 @@ node --env-file=.env.local --env-file=.env.phase2-test.local node_modules/@playw
 ```
 
 The default CI commands run without project credentials. The live suites explicitly skip when the synthetic test password is absent.
+
+## Phase 3 local workflow verification
+
+Run `sh scripts/test-manual-sql.sh` with local PostgreSQL tools to check policies, concurrency and audit rollback on a disposable instance. For the optional authenticated Chromium test, apply both migrations to a local Supabase stack, create the seven marked synthetic Auth users, then apply `supabase/phase2-demo.sql` there. Set the local public URL and publishable key, the local server-only `SITEPROOF_EVIDENCE_STORAGE_KEY`, and `SITEPROOF_PHASE3_LOCAL_PASSWORD` in the test process. Build and run `npm run test:e2e -- tests/manual-workflow.spec.ts`. The browser test refuses a non-loopback Supabase URL.

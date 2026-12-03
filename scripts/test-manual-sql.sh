@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+proof=$(mktemp -d /tmp/siteproof-phase3.XXXXXX)
+port=55493
+export PGHOST="$proof" PGPORT="$port" PGDATABASE=postgres
+trap 'pg_ctl -D "$proof/db" -m fast -w stop >/dev/null 2>&1 || true; rm -rf "$proof"' EXIT
+initdb --no-sync --auth=trust -D "$proof/db" >"$proof/init.log"
+pg_ctl -D "$proof/db" -l "$proof/postgres.log" -o "-k $proof -c listen_addresses='' -p $port" -w start >/dev/null
+sql() { psql -X -q -v ON_ERROR_STOP=1 "$@"; }
+sql -f tests/sql/manual-setup.sql
+sql -f supabase/migrations/20261203000100_auth_context.sql
+sql -1 -f supabase/phase2-demo.sql
+sql -f supabase/migrations/20261203000200_manual_workflow.sql
+sql -f tests/sql/manual-prime.sql >"$proof/prime.log"
+sql -f tests/sql/manual-confirm.sql >"$proof/confirm-a.log" &
+first=$!
+sql -f tests/sql/manual-confirm.sql >"$proof/confirm-b.log" &
+second=$!
+wait "$first"
+wait "$second"
+cmp "$proof/confirm-a.log" "$proof/confirm-b.log"
+sql -f tests/sql/manual-lifecycle.sql >"$proof/lifecycle.log"
+echo 'PASS: concurrent confirmation, replay, scoped lifecycle, audit rollback, private storage policy and work cycles'
