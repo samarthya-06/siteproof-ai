@@ -1,14 +1,14 @@
 import {expect, test} from '@playwright/test'
 import sharp from 'sharp'
+import {manualWorkflowPassword} from './support/manual-target'
 
-const password = process.env.SITEPROOF_PHASE3_LOCAL_PASSWORD
-test.skip(!password, 'Requires an isolated local Supabase stack and local synthetic accounts')
-test.use({trace: 'off', viewport: {width: 360, height: 800}})
+const password = manualWorkflowPassword(process.env)
+test.skip(!password, 'Requires local synthetic accounts or explicit hosted opt-in')
+test.use({trace: 'off', viewport: {width: 360, height: 800}, timezoneId: 'Asia/Kolkata'})
 
 test('manual report to closed and reopened issue', async ({page}) => {
   test.setTimeout(90_000)
   page.setDefaultTimeout(12_000)
-  expect(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').hostname).toMatch(/^(localhost|127\.0\.0\.1)$/)
   async function login(role: string) {
     await page.context().clearCookies()
     await page.goto('/en-IN/login')
@@ -50,19 +50,27 @@ test('manual report to closed and reopened issue', async ({page}) => {
   await page.getByRole('button', {name: 'Save assignment'}).click()
   await expect(page.locator('article > p').filter({hasText: /^Assigned ·/})).toBeVisible()
 
+  await page.reload()
+  await expect(page.getByLabel('Deadline')).toHaveValue('2027-01-30T10:00')
+
   await login('worker')
   await page.goto(issue)
   await page.getByRole('button', {name: 'Start work'}).click()
   await page.getByLabel('Resolution notes').fill('Clamps installed')
   const photo = await sharp({create: {width: 8, height: 8, channels: 3, background: '#2288cc'}}).jpeg().toBuffer()
+  const id = new URL(issue).pathname.split('/').at(-1)
+  const extraPhoto = await page.request.put('/api/issues/' + id + '/attachments/' + crypto.randomUUID(), {
+    headers: {origin: new URL(issue).origin, 'content-type': 'image/jpeg'}, data: photo,
+  })
+  expect(extraPhoto.status()).toBe(200)
   await page.getByLabel('Resolution photo', {exact: false}).setInputFiles({name: 'work.jpg', mimeType: 'image/jpeg', buffer: photo})
   await page.getByRole('button', {name: 'Resolve issue'}).click()
   await expect(page.locator('article > p').filter({hasText: /^Resolved ·/})).toBeVisible()
-  const id = new URL(issue).pathname.split('/').at(-1)
   const response = await page.request.get('/api/issues/' + id)
   const {evidence} = await response.json()
-  expect(evidence).toHaveLength(1)
-  const mediaPath = '/api/media/' + evidence[0].id + '/access'
+  expect(evidence).toHaveLength(2)
+  const linked = evidence.find((item: {resolution_version: number | null}) => item.resolution_version !== null)
+  const mediaPath = '/api/media/' + linked.id + '/access'
   const signed = await page.request.get(mediaPath)
   expect(signed.status()).toBe(200)
   const signedPhoto = await signed.json()
@@ -73,6 +81,8 @@ test('manual report to closed and reopened issue', async ({page}) => {
 
   await login('supervisor')
   await page.goto(issue)
+  await expect(page.getByRole('region', {name: 'Current resolution photos'}).getByRole('button', {name: 'Open photo'})).toHaveCount(1)
+  await expect(page.getByRole('region', {name: 'Photos without a resolution link'}).getByRole('button', {name: 'Open photo'})).toHaveCount(1)
   await page.getByRole('button', {name: 'Verify resolution'}).click()
   await page.getByRole('button', {name: 'Close issue'}).click()
   await expect(page.locator('article > p').filter({hasText: /^Closed ·/})).toBeVisible()
@@ -80,6 +90,8 @@ test('manual report to closed and reopened issue', async ({page}) => {
   await page.getByRole('button', {name: 'Reopen issue'}).click()
   await expect(page.locator('article > p').filter({hasText: /^Reviewed ·/})).toBeVisible()
   await expect(page.getByText('Inspect the base channel again')).toBeVisible()
+  await expect(page.getByRole('region', {name: 'Current resolution photos'})).toHaveCount(0)
+  await expect(page.getByRole('region', {name: 'Historical resolution photos'}).getByRole('button', {name: 'Open photo'})).toHaveCount(1)
 
   await login('admin')
   expect((await page.request.get('/api/issues/' + id)).status()).toBe(404)

@@ -8,9 +8,9 @@ const hostname = ref + '.supabase.co'
 const {NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
   SITEPROOF_DATABASE_URL: databaseUrl, SITEPROOF_SUPABASE_ADMIN_KEY: adminKey} = process.env
 const command = process.argv[2]
-if (!['migrate', 'seed'].includes(command)) throw Error('Choose migrate or seed')
+if (!['migrate', 'migrate-phase3', 'seed'].includes(command)) throw Error('Choose migrate, migrate-phase3 or seed')
 if (!url || new URL(url).origin !== 'https://' + hostname || !key || !databaseUrl) {
-  throw Error('Provide public configuration and SITEPROOF_DATABASE_URL for the approved Phase 2 project')
+  throw Error('Provide public configuration and SITEPROOF_DATABASE_URL for the approved SiteProof project')
 }
 let db
 try {
@@ -29,7 +29,7 @@ const direct = db.hostname === 'db.' + hostname && user === 'postgres'
 const pooler = db.hostname.endsWith('.pooler.supabase.com') && user === 'postgres.' + ref
 if (!['postgres:', 'postgresql:'].includes(db.protocol) || (!direct && !pooler) ||
     db.pathname !== '/postgres' || !db.password || (!['', '5432', '6543'].includes(db.port))) {
-  throw Error('Database connection does not match the approved Phase 2 project')
+  throw Error('Database connection does not match the approved SiteProof project')
 }
 
 function runSql(file, transactional = false) {
@@ -49,11 +49,13 @@ function runSql(file, transactional = false) {
       PGCONNECT_TIMEOUT: '10',
     },
   })
-  if (result.error || result.status !== 0) throw Error('Phase 2 SQL execution failed')
+  if (result.error || result.status !== 0) throw Error('SiteProof SQL execution failed')
 }
 
 if (command === 'migrate') {
   runSql('supabase/migrations/20261203000100_auth_context.sql')
+} else if (command === 'migrate-phase3') {
+  runSql('supabase/migrations/20261203000200_manual_workflow.sql')
 } else {
   if (!adminKey) throw Error('Provide SITEPROOF_SUPABASE_ADMIN_KEY for account provisioning')
   const settings = await fetch(url + '/auth/v1/settings', {headers: {apikey: key}})

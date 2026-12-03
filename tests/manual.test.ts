@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import {describe, expect, it} from 'vitest'
-import {confirmationInput, issueAction, reportInput} from '../src/lib/workflow/domain'
+import {confirmationInput, deadlineInputValue, groupResolutionPhotos, issueAction, reportInput} from '../src/lib/workflow/domain'
 import {boundedBody, maxPhotoBytes, validatePhoto} from '../src/lib/workflow/photo'
 
 const id = '10000000-0000-4000-8000-000000000001'
@@ -34,5 +34,23 @@ describe('resolution photo validation', () => {
     await expect(validatePhoto(request('image/svg+xml', '<svg/>'))).rejects.toMatchObject({status: 415})
     await expect(validatePhoto(request('image/jpeg', '<svg/>'))).rejects.toMatchObject({status: 415})
     await expect(boundedBody(request('image/png', 'x'.repeat(maxPhotoBytes + 1)), maxPhotoBytes)).rejects.toMatchObject({status: 413})
+  })
+})
+
+
+describe('issue detail presentation', () => {
+  it('separates current, historical and unlinked evidence', () => {
+    const current = {id: 'current', work_cycle: 2, resolution_version: 9}
+    const historical = {id: 'historical', work_cycle: 1, resolution_version: 5}
+    const unlinked = {id: 'unlinked', work_cycle: 2, resolution_version: null}
+    const photos = [historical, current, unlinked]
+    expect(groupResolutionPhotos(photos, 2)).toEqual({current: [current], historical: [historical], unlinked: [unlinked]})
+    expect(groupResolutionPhotos(photos, 3)).toEqual({current: [], historical: [historical, current], unlinked: [unlinked]})
+  })
+
+  it('prefills the same instant in the browser timezone without losing precision', () => {
+    const saved = '2027-01-30T04:30:12.345Z'
+    expect(new Date(deadlineInputValue(saved)).toISOString()).toBe(saved)
+    expect(deadlineInputValue(null)).toBe('')
   })
 })

@@ -39,3 +39,18 @@ export type IssueEvent = {
   details: {notes?: string}; happened_at: string
 }
 export type Attachment = {id: string; work_cycle: number; resolution_version: number | null}
+
+
+export function groupResolutionPhotos(evidence: Attachment[], workCycle: number) {
+  return {
+    current: evidence.filter(photo => photo.resolution_version !== null && photo.work_cycle === workCycle),
+    historical: evidence.filter(photo => photo.resolution_version !== null && photo.work_cycle !== workCycle),
+    unlinked: evidence.filter(photo => photo.resolution_version === null),
+  }
+}
+
+export function deadlineInputValue(dueAt: string | null) {
+  if (!dueAt) return ''
+  const deadline = new Date(dueAt)
+  return new Date(deadline.getTime() - deadline.getTimezoneOffset() * 60_000).toISOString().slice(0, -1)
+}

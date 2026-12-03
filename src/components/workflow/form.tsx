@@ -1,10 +1,11 @@
 'use client'
 
-import {useRef, useState, type FormEvent, type ReactNode} from 'react'
+import {useCallback, useRef, useState, type FormEvent, type ReactNode} from 'react'
 import {useRouter} from 'next/navigation'
 import {useLocale, useTranslations} from 'next-intl'
 import {Button} from '@/components/ui/button'
-import {maxUploadSize} from './fields'
+import {deadlineInputValue} from '@/lib/workflow/domain'
+import {field, maxUploadSize} from './fields'
 
 type Mode = 'report' | 'confirm' | 'assign' | 'start' | 'resolve' | 'verify' | 'close' | 'reopen'
 const codes = ['invalid','authentication','forbidden','missing','conflict','tooLarge','badPhoto','tryLater','unavailable']
@@ -88,6 +89,14 @@ export function WorkflowForm({mode, id, version, label, children}: {
       <Button type="submit" disabled={busy}>{busy ? t('saving') : label}</Button>
     </form>
   )
+}
+
+export function AssignmentDeadline({dueAt}: {dueAt: string | null}) {
+  const prefill = useCallback((input: HTMLInputElement | null) => {
+    if (input) input.value = deadlineInputValue(dueAt)
+  }, [dueAt])
+
+  return <input ref={prefill} type="datetime-local" name="dueAt" step="any" required className={field} />
 }
 
 export function EvidenceButton({id}: {id: string}) {

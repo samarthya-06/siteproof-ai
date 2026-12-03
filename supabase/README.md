@@ -23,4 +23,16 @@ The default CI commands run without project credentials. The live suites explici
 
 ## Phase 3 local workflow verification
 
-Run `sh scripts/test-manual-sql.sh` with local PostgreSQL tools to check policies, concurrency and audit rollback on a disposable instance. For the optional authenticated Chromium test, apply both migrations to a local Supabase stack, create the seven marked synthetic Auth users, then apply `supabase/phase2-demo.sql` there. Set the local public URL and publishable key, the local server-only `SITEPROOF_EVIDENCE_STORAGE_KEY`, and `SITEPROOF_PHASE3_LOCAL_PASSWORD` in the test process. Build and run `npm run test:e2e -- tests/manual-workflow.spec.ts`. The browser test refuses a non-loopback Supabase URL.
+Run `sh scripts/test-manual-sql.sh` with local PostgreSQL tools to check policies, concurrency and audit rollback on a disposable instance. For the optional authenticated Chromium test, apply both migrations to a local Supabase stack, create the seven marked synthetic Auth users, then apply `supabase/phase2-demo.sql` there. Set the local public URL and publishable key, the local server-only `SITEPROOF_EVIDENCE_STORAGE_KEY`, and `SITEPROOF_PHASE3_LOCAL_PASSWORD` in the test process. Run `npm run test:e2e -- tests/manual-workflow.spec.ts`. Playwright rebuilds against the validated URL. Local mode refuses a non-loopback Supabase URL.
+
+## Phase 3 hosted workflow verification
+
+After separate approval to migrate the dedicated project, apply only the Phase 3 migration with `node --env-file=.env.local scripts/phase2-database.mjs migrate-phase3`. It uses the same project checks and `verify-full` TLS as the Phase 2 operator command. If the project uses the CLI migration ledger, apply the migration through the linked CLI instead.
+
+With Phase 3 applied and the hosted server-only evidence storage key configured, explicitly opt in to the workflow test:
+
+```sh
+SITEPROOF_PHASE3_HOSTED=1 node --env-file=.env.local --env-file=.env.phase2-test.local node_modules/@playwright/test/cli.js test tests/manual-workflow.spec.ts
+```
+
+The hosted test requires the exact HTTPS URL for project `fwhnqhwssksnuyiwcahq` and the Phase 2 synthetic account password. It creates synthetic workflow records and evidence. Local runs still require a loopback URL and `SITEPROOF_PHASE3_LOCAL_PASSWORD`.

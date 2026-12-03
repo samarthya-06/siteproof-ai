@@ -1,11 +1,11 @@
 import {getFormatter, getTranslations} from 'next-intl/server'
 import {notFound} from 'next/navigation'
 import {z} from 'zod'
-import {EvidenceButton, WorkflowForm} from '@/components/workflow/form'
+import {AssignmentDeadline, EvidenceButton, WorkflowForm} from '@/components/workflow/form'
 import {field} from '@/components/workflow/fields'
 import {requireEmployee} from '@/lib/supabase/access'
 import {readIssue, result, WorkflowError} from '@/lib/workflow/data'
-import {priorities} from '@/lib/workflow/domain'
+import {groupResolutionPhotos, priorities} from '@/lib/workflow/domain'
 
 const optionsSchema = z.object({
   employees: z.array(z.object({id: z.uuid(), name: z.string()})),
@@ -22,6 +22,7 @@ export default async function IssueDetail({params}: {params: Promise<{id: string
   })
   const [t, format] = await Promise.all([getTranslations(), getFormatter()])
   const assignee = issue.assignee_id === access.profile.id
+  const photos = groupResolutionPhotos(evidence, issue.work_cycle)
   const supervisor = access.profile.role === 'supervisor'
   const options = access.profile.role === 'operations' && ['reviewed','assigned','in_progress'].includes(issue.status)
     ? optionsSchema.parse(result(await access.client.rpc('issue_assignment_options', {target: id}))) : null
@@ -43,7 +44,7 @@ export default async function IssueDetail({params}: {params: Promise<{id: string
           <option value="" disabled>{t('workflow.choose')}</option>
           {options.departments.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
         </select></label>
-        <label className="block">{t('workflow.deadline')}<input type="datetime-local" name="dueAt" required className={field} /></label>
+        <label className="block">{t('workflow.deadline')}<AssignmentDeadline dueAt={issue.due_at} /></label>
         <label className="block">{t('workflow.priority')}<select name="priority" className={field} defaultValue={issue.priority}>
           {priorities.map(priority => <option key={priority} value={priority}>{t('priority.' + priority)}</option>)}
         </select></label>
@@ -63,7 +64,12 @@ export default async function IssueDetail({params}: {params: Promise<{id: string
         </WorkflowForm>}
       {evidence.length > 0 && <section className="space-y-2">
         <h2 className="text-lg font-semibold">{t('workflow.evidence')}</h2>
-        {evidence.map(photo => <EvidenceButton key={photo.id} id={photo.id} />)}
+        {(['current', 'historical', 'unlinked'] as const).map(group => photos[group].length > 0 && (
+          <section key={group} aria-labelledby={'photos-' + group} className="space-y-2">
+            <h3 id={'photos-' + group} className="font-semibold">{t('workflow.photos.' + group)}</h3>
+            {photos[group].map(photo => <EvidenceButton key={photo.id} id={photo.id} />)}
+          </section>
+        ))}
       </section>}
       <section>
         <h2 className="text-lg font-semibold">{t('workflow.history')}</h2>
