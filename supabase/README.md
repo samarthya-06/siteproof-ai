@@ -62,7 +62,17 @@ After Phase 4, apply the incremental migration locally with the other migrations
 node --env-file=.env.local scripts/phase2-database.mjs migrate-phase5
 ```
 
-AI uses mocks by default. To list generation-capable models available to the configured Gemini account without sending evidence or generating content, run:
+For hosted mock acceptance, wait until the separately approved Phase 5 migration has been applied. Configure the exact approved project URL, its public key and server-only evidence key in `.env.local`. Use the existing synthetic password file.
+
+```sh
+SITEPROOF_PHASE3_HOSTED=1 SITEPROOF_AI_PROVIDER=mock node --env-file=.env.local --env-file=.env.phase2-test.local node_modules/@playwright/test/cli.js test tests/report-ai.spec.ts
+```
+
+Playwright forces mock providers on its test web server. The hosted guard accepts only `https://fwhnqhwssksnuyiwcahq.supabase.co/`. Local runs still accept only loopback targets and use `SITEPROOF_PHASE3_LOCAL_PASSWORD`.
+
+Production servers must explicitly set `SITEPROOF_AI_PROVIDER=mock` or `SITEPROOF_AI_PROVIDER=live`. Missing or invalid configuration leaves AI unavailable and manual review enabled. Mock transcripts and suggestions are labelled from their stored provider metadata. Local development defaults to mocks.
+
+To list generation-capable models available to the configured Gemini account without sending evidence or generating content, run:
 
 ```sh
 node --env-file=.env.local scripts/list-gemini-models.mjs

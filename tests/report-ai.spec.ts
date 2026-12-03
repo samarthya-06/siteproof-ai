@@ -6,8 +6,8 @@ import {expect, test} from '@playwright/test'
 import {manualWorkflowPassword} from './support/manual-target'
 
 const password = manualWorkflowPassword(process.env)
-test.skip(!password || process.env.SITEPROOF_PHASE3_HOSTED === '1' || process.env.SITEPROOF_AI_PROVIDER === 'live',
-  'Requires a local Supabase with the AI migration and mock providers')
+test.skip(!password || process.env.SITEPROOF_AI_PROVIDER === 'live',
+  'Requires a local or explicitly opted-in hosted Supabase with the AI migration and mock providers')
 const audio = test.extend({
   launchOptions: async ({launchOptions}, runFixture) => {
     const directory = mkdtempSync(join(tmpdir(), 'siteproof-fake-mic-'))
@@ -62,6 +62,8 @@ audio('reviews a persisted transcript and explicitly confirms an edited AI draft
   await page.reload()
   await expect(page.getByText('Mock transcript for review.')).toBeVisible()
   await expect(page.getByText('Drafts ready for human review.')).toBeVisible()
+  await expect(page.getByRole('heading', {name: 'Mock transcript'})).toBeVisible()
+  await expect(page.getByText('Mock AI suggestions', {exact: true})).toBeVisible()
   expect((await (await page.request.get(request)).json()).issues).toEqual([])
   await page.getByRole('button', {name: 'Replace form with AI suggestions'}).click()
   await expect(page.getByLabel('Description')).toHaveValue('Review the attached evidence.')

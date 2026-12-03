@@ -63,6 +63,9 @@ describe('AI evidence validation', () => {
 describe('AI provider boundary', () => {
   it('defaults to mock and rejects incomplete live settings', () => {
     expect(providerConfig('transcribe', {}).mode).toBe('mock')
+    expect(() => providerConfig('transcribe', {NODE_ENV: 'production'})).toThrow('configuration')
+    expect(() => providerConfig('extract', {NODE_ENV: 'production', SITEPROOF_AI_PROVIDER: ''})).toThrow('configuration')
+    expect(providerConfig('extract', {NODE_ENV: 'production', SITEPROOF_AI_PROVIDER: 'mock'}).mode).toBe('mock')
     expect(() => providerConfig('transcribe', {SITEPROOF_AI_PROVIDER: 'live'})).toThrow('configuration')
     expect(() => providerConfig('extract', {SITEPROOF_AI_PROVIDER: 'live', GEMINI_API_KEY: 'not-a-token'})).toThrow('configuration')
   })

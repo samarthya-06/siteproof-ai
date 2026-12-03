@@ -65,6 +65,8 @@ export type ReportAI = {
   retry_at: string | null
   error_code: 'timeout' | 'malformed' | 'configuration' | 'unavailable' | 'evidence' | null
   transcript: string | null
+  transcriptionModel: string | null
+  extractionModel: string | null
   proposals: Proposal[] | null
   draft_revision: number
   review_drafts: ReviewDraft[] | null

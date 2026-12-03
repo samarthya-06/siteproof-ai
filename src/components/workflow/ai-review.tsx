@@ -39,9 +39,10 @@ export function AIReview({id, ai, hasVoice, canProcess}: {
     {error && <p role="alert">{t(error)}</p>}
     {eligible && <Button type="button" variant="outline" onClick={process} disabled={working}>{t(action)}</Button>}
     {ai?.transcript && <div>
-      <h3 className="font-semibold">{t('transcript')}</h3>
+      <h3 className="font-semibold">{t(ai.transcriptionModel === 'mock' ? 'mockTranscript' : 'transcript')}</h3>
       <p className="whitespace-pre-wrap break-words" dir="auto">{ai.transcript}</p>
     </div>}
+    {ai?.proposals && ai.extractionModel === 'mock' && <p className="font-semibold">{t('mockDrafts')}</p>}
     {ai?.proposals?.map((proposal, index) => <details key={index} className="space-y-2 border-t border-line pt-2">
       <summary className="min-h-12 cursor-pointer py-2 font-semibold" dir="auto">{proposal.title}</summary>
       <p className="whitespace-pre-wrap break-words" dir="auto">{proposal.description}</p>

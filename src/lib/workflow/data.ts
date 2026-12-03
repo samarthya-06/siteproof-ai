@@ -60,7 +60,7 @@ export async function readReport(access: Employee, id: string) {
   const [{issues}, media, ai] = await Promise.all([
     listIssues(access, {reportId: id}),
     access.client.from('report_media').select('id,kind,mime,byte_size,sha256,duration_ms').eq('report_id', id).order('created_at').returns<ReportEvidence[]>(),
-    access.client.from('report_ai').select('status,stage,transcription_attempts,extraction_attempts,lease_expires_at,retry_at,error_code,transcript,proposals,draft_revision,review_drafts')
+    access.client.from('report_ai').select('status,stage,transcription_attempts,extraction_attempts,lease_expires_at,retry_at,error_code,transcript,proposals,draft_revision,review_drafts,transcriptionModel:transcription_usage->>model,extractionModel:extraction_usage->>model')
       .eq('report_id', id).maybeSingle().overrideTypes<ReportAI | null, {merge: false}>(),
   ])
   return {report, issues, media: result(media) ?? [], ai: result(ai)}

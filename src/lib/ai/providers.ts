@@ -18,8 +18,9 @@ export class AIError extends Error {
 }
 
 export function providerConfig(stage: Stage, env: Record<string, string | undefined> = process.env) {
-  if (!env.SITEPROOF_AI_PROVIDER || env.SITEPROOF_AI_PROVIDER === 'mock') return {mode: 'mock' as const, model: 'mock'}
-  if (env.SITEPROOF_AI_PROVIDER !== 'live') throw new AIError('configuration')
+  const mode = env.SITEPROOF_AI_PROVIDER ?? (env.NODE_ENV === 'production' ? undefined : 'mock')
+  if (mode === 'mock') return {mode: 'mock' as const, model: 'mock'}
+  if (mode !== 'live') throw new AIError('configuration')
   const apiKey = stage === 'transcribe' ? env.SARVAM_API_KEY : env.GEMINI_API_KEY
   const model = stage === 'transcribe' ? sarvamModel : env.GEMINI_FLASH_MODEL
   if (!apiKey?.trim() || !model || (stage === 'extract' && !/^gemini-[\w.]+-flash(?:-lite)?(?:-preview(?:-[\d-]+)?)?$/.test(model))) {
