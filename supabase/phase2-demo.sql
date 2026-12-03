@@ -16,9 +16,10 @@ insert into public.organisations (id, name) values
   ('10000000-0000-4000-8000-000000000002', 'SiteProof Isolated Demo')
 on conflict (id) do nothing;
 
-insert into public.departments (organisation_id, name) values
-  ('10000000-0000-4000-8000-000000000001', 'Installation'),
-  ('10000000-0000-4000-8000-000000000002', 'Installation')
+insert into public.departments (organisation_id, name)
+select organisations.id, department.name from public.organisations cross join
+  unnest(array['Installation','Procurement','Engineering','Quality']) as department(name)
+where organisations.id in ('10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002')
 on conflict (organisation_id, name) do nothing;
 
 insert into public.projects (id, organisation_id, name) values

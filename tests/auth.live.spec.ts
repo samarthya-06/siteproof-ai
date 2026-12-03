@@ -20,7 +20,7 @@ test('worker signs in, sees only their site, and signs out', async ({page}, info
   const payload = await response.json()
   expect(payload.sites.map((site: {label: string}) => site.label)).toEqual(['Tower B'])
   await page.getByRole('link', {name: 'Report an issue'}).click()
-  await expect(page.getByRole('button', {name: 'Submit report'})).toBeDisabled()
+  await expect(page.getByRole('button', {name: 'Submit report'})).toBeEnabled()
   await page.getByRole('link', {name: 'Profile'}).click()
   await page.getByRole('button', {name: 'Sign out'}).click()
   await expect(page).toHaveURL(/\/login$/)
