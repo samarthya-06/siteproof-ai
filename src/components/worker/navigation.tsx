@@ -12,14 +12,15 @@ const navigation = [
   {href: '/profile', key: 'profile', icon: UserRound},
 ] as const
 
-export function WorkerNavigation() {
+export function WorkerNavigation({worker}: {worker: boolean}) {
   const path = usePathname()
   const t = useTranslations('nav')
+  const items = worker ? navigation : navigation.filter(({key}) => key === 'home' || key === 'profile')
 
   return (
     <nav aria-label={t('label')} className="worker-nav fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white md:static md:border-0">
-      <ul className="mx-auto grid max-w-4xl grid-cols-4 md:flex md:gap-2">
-        {navigation.map(({href, key, icon: Icon}) => {
+      <ul className={cn("mx-auto grid max-w-4xl md:flex md:gap-2", worker ? "grid-cols-4" : "grid-cols-2")}>
+        {items.map(({href, key, icon: Icon}) => {
           const current = path === href || (href !== '/' && path.startsWith(href + '/'))
           return (
             <li key={href}>

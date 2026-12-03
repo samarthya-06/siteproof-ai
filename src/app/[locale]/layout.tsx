@@ -7,7 +7,7 @@ import {ShieldCheck} from 'lucide-react'
 import {routing} from '@/i18n/routing'
 import {Link} from '@/i18n/navigation'
 import {Connectivity} from '@/components/worker/connectivity'
-import {LanguageLinks, WorkerNavigation} from '@/components/worker/navigation'
+import {LanguageLinks} from '@/components/worker/navigation'
 import '@fontsource/ibm-plex-sans/latin-400.css'
 import '@fontsource/ibm-plex-sans/latin-600.css'
 import '@fontsource/noto-sans-devanagari/devanagari-400.css'
@@ -39,13 +39,11 @@ export default async function Layout({children, params}: {children: ReactNode; p
             </div>
             <div className="border-t border-line bg-surface">
               <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 md:px-6">
-                <p className="text-sm font-semibold">{t('shell.preview')}</p>
                 <Connectivity />
               </div>
             </div>
           </header>
-          <div className="mx-auto max-w-4xl md:px-6 md:pt-3"><WorkerNavigation /></div>
-          <main id="main" tabIndex={-1} className="worker-main mx-auto max-w-4xl px-4 pt-6 md:px-6 md:pb-12 md:pt-8">{children}</main>
+          <main id="main" tabIndex={-1} className="mx-auto max-w-4xl px-4 pt-6 md:px-6 md:pb-12 md:pt-8">{children}</main>
         </NextIntlClientProvider>
       </body>
     </html>

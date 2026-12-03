@@ -1,12 +1,13 @@
 import {getTranslations} from 'next-intl/server'
 import {Camera, Mic, ShieldAlert} from 'lucide-react'
 import {Button} from '@/components/ui/button'
-import {demo} from '@/lib/demo'
+import {readSites, requireEmployee} from '@/lib/supabase/access'
 
 const field = 'mt-2 block min-h-12 w-full rounded-sm border border-edge bg-white px-3 py-2 placeholder:text-muted'
 
 export default async function CreateReport() {
-  const t = await getTranslations()
+  const access = await requireEmployee(true)
+  const [t, sites] = await Promise.all([getTranslations(), readSites(access)])
 
   return (
     <div className="max-w-xl space-y-5">
@@ -19,8 +20,14 @@ export default async function CreateReport() {
         <div><h2 id="safety" className="font-semibold">{t('create.safetyTitle')}</h2><p>{t('create.safety')}</p></div>
       </section>
       <div className="border border-line bg-surface p-3">
-        <p className="text-sm font-semibold text-muted">{t('home.site')}</p>
-        <p>{demo.site.name} · {t('home.tower', {tower: demo.site.tower})}</p>
+        {sites.length ? (
+          <>
+            <label htmlFor="site" className="font-semibold">{t('access.sites')}</label>
+            <select id="site" className={field}>
+              {sites.map(site => <option key={site.id} value={site.id}>{site.project.name} · {site.label}</option>)}
+            </select>
+          </>
+        ) : <p className="text-muted">{t('access.noSites')}</p>}
       </div>
       <div>
         <label htmlFor="location" className="font-semibold">{t('create.location')}</label>
