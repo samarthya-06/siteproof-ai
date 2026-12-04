@@ -103,3 +103,44 @@ test('captures report evidence and recovers an interrupted upload without duplic
   expect((await page.request.get('/api/reports/' + reportId)).status()).toBe(404)
   expect((await page.request.get('/api/media/' + voice.id + '/access?source=report')).status()).toBe(404)
 })
+
+test('times out stalled microphone setup, releases tracks and records on retry', async ({page}) => {
+  await page.addInitScript(() => {
+    const device = navigator.mediaDevices
+    const getUserMedia = device.getUserMedia.bind(device)
+    const tracks: MediaStreamTrack[] = []
+    const resume = AudioContext.prototype.resume
+    let stalled = false
+    AudioContext.prototype.resume = function () {
+      if (stalled) return resume.call(this)
+      stalled = true
+      return new Promise<void>(() => {})
+    }
+    Object.defineProperty(window, 'testMicTracks', {value: tracks})
+    device.getUserMedia = async options => {
+      const stream = await getUserMedia(options)
+      tracks.push(...stream.getTracks())
+      return stream
+    }
+  })
+  await page.goto('/en-IN/login')
+  await page.getByLabel('Work email').fill('worker@siteproof.example')
+  await page.getByLabel('Password').fill(password ?? '')
+  await page.getByRole('button', {name: 'Sign in', exact: true}).click()
+  await page.getByRole('link', {name: 'Report an issue'}).click()
+  await page.clock.install()
+  const trackStates = () => page.evaluate(() => {
+    const {testMicTracks} = window as Window & {testMicTracks?: MediaStreamTrack[]}
+    return testMicTracks?.map(track => track.readyState)
+  })
+  await page.getByRole('button', {name: 'Record voice'}).click()
+  await expect(page.getByText('Starting microphone. Allow access if asked.')).toBeVisible()
+  await expect.poll(trackStates).toEqual(['live'])
+  await page.clock.fastForward(12_000)
+  await expect(page.getByRole('alert').filter({hasText: 'Microphone setup timed out'})).toBeVisible()
+  await expect.poll(trackStates).toEqual(['ended'])
+  await page.getByRole('button', {name: 'Record voice'}).click()
+  await expect(page.getByText('Recording. Stops after 30 seconds.')).toBeVisible()
+  await page.getByRole('button', {name: 'Stop recording'}).click()
+  await expect(page.locator('audio')).toHaveAttribute('src', /^blob:/, {timeout: 10_000})
+})

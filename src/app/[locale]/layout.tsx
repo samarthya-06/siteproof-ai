@@ -30,20 +30,20 @@ export default async function Layout({children, params}: {children: ReactNode; p
         <NextIntlClientProvider messages={{nav, shell, workflow, category, priority, media, ai}}>
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:p-3">{t('nav.skip')}</a>
           <header className="border-b border-line">
-            <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 px-4 py-1 md:px-6">
+            <div className="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-x-4 px-4 py-1 md:px-6">
               <Link href="/" className="inline-flex min-h-12 items-center gap-2 text-lg font-semibold">
-                <span className="grid size-8 place-items-center rounded-sm bg-primary text-white"><ShieldCheck size={20} aria-hidden /></span>
+                <span className="grid size-8 place-items-center bg-primary text-white"><ShieldCheck size={20} aria-hidden /></span>
                 SiteProof AI
               </Link>
               <LanguageLinks />
             </div>
             <div className="border-t border-line bg-surface">
-              <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 md:px-6">
+              <div className="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 md:px-6">
                 <Connectivity />
               </div>
             </div>
           </header>
-          <main id="main" tabIndex={-1} className="mx-auto max-w-4xl px-4 pt-6 md:px-6 md:pb-12 md:pt-8">{children}</main>
+          <main id="main" tabIndex={-1} className="mx-auto max-w-[90rem] px-4 md:px-6">{children}</main>
         </NextIntlClientProvider>
       </body>
     </html>

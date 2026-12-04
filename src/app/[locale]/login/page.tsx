@@ -2,10 +2,9 @@ import {getLocale, getTranslations} from 'next-intl/server'
 import {redirect} from 'next/navigation'
 import {signIn, signOut} from '@/app/auth-actions'
 import {Button} from '@/components/ui/button'
+import {field} from '@/components/workflow/fields'
 import {getAccess} from '@/lib/supabase/access'
 import {supabaseConfig} from '@/lib/supabase/config'
-
-const field = 'mt-2 block min-h-12 w-full rounded-sm border border-edge bg-white px-3 py-2'
 
 export default async function Login({searchParams}: {searchParams: Promise<{error?: string}>}) {
   const [t, locale, query, access] = await Promise.all([getTranslations('auth'), getLocale(), searchParams, getAccess()])
@@ -16,7 +15,7 @@ export default async function Login({searchParams}: {searchParams: Promise<{erro
     : query.error === 'invalid' ? 'invalid' : null
 
   return (
-    <section className="max-w-md space-y-5">
+    <section className="sign-in mx-auto my-6 max-w-md space-y-5 border border-line p-4 sm:my-12 sm:p-8">
       <h1 className="text-2xl font-semibold">{t('title')}</h1>
       <p className="text-muted">{t('intro')}</p>
       {message && <p role="alert" className="border-l-4 border-amber-600 bg-amber-50 p-3">{t(message)}</p>}
