@@ -13,6 +13,9 @@ sql -1 -f supabase/phase2-demo.sql
 sql -f supabase/migrations/20261203000200_manual_workflow.sql
 sql -f supabase/migrations/20261203000300_report_media.sql
 sql -f supabase/migrations/20261203000400_report_ai.sql
+sql -f supabase/migrations/20261204000100_dashboard.sql
+sql -f tests/sql/dashboard.sql >"$proof/dashboard.log"
+echo 'PASS: dashboard counts, Kolkata boundaries, scoped grants and quota rollback'
 sql -f tests/sql/manual-prime.sql >"$proof/prime.log"
 sql -f tests/sql/manual-confirm.sql >"$proof/confirm-a.log" &
 first=$!

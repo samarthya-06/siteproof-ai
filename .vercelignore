@@ -1,0 +1,17 @@
+.env*
+!.env.example
+DESIGN.md
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+private-data/
+recordings/
+eval-output/
+test-results/
+playwright-report/
+playwright/.auth/
+.npmrc
+supabase/.temp/
+.codex/

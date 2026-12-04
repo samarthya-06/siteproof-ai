@@ -1,7 +1,7 @@
 'use client'
 
 import {useLocale, useTranslations} from 'next-intl'
-import {BriefcaseBusiness, ClipboardList, House, Languages, UserRound} from 'lucide-react'
+import {BarChart3, BriefcaseBusiness, ClipboardList, House, Languages, UserRound} from 'lucide-react'
 import {Link, usePathname} from '@/i18n/navigation'
 import {cn} from '@/lib/utils'
 
@@ -12,14 +12,15 @@ const navigation = [
   {href: '/profile', key: 'profile', icon: UserRound},
 ] as const
 
-export function WorkerNavigation({worker}: {worker: boolean}) {
+export function WorkerNavigation({worker, dashboard}: {worker: boolean; dashboard: boolean}) {
   const path = usePathname()
   const t = useTranslations('nav')
-  const items = worker ? navigation : navigation.filter(({key}) => key === 'home' || key === 'profile')
+  const base = worker ? navigation : navigation.filter(({key}) => key === 'home' || key === 'profile')
+  const items = dashboard ? [...base.slice(0, -1), {href: '/dashboard', key: 'dashboard', icon: BarChart3}, ...base.slice(-1)] : base
 
   return (
     <nav aria-label={t('label')} className="worker-nav fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white md:static md:border-0">
-      <ul className={cn("mx-auto grid max-w-4xl md:flex md:gap-2", worker ? "grid-cols-4" : "grid-cols-2")}>
+      <ul className={cn("mx-auto grid max-w-4xl md:flex md:gap-2", worker ? dashboard ? "grid-cols-5" : "grid-cols-4" : dashboard ? "grid-cols-3" : "grid-cols-2")}>
         {items.map(({href, key, icon: Icon}) => {
           const current = path === href || (href !== '/' && path.startsWith(href + '/'))
           return (

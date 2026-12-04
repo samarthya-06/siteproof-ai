@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server'
 import {z} from 'zod'
+import {analyticsFilters, readAnalytics} from '@/lib/analytics/snapshot'
 import {getAccess} from '@/lib/supabase/access'
 import {evidenceClient} from '@/lib/supabase/evidence'
 import {processReport} from '@/lib/ai/process'
@@ -7,6 +8,8 @@ import {confirmationInput, issueAction, listInput, reportInput, statuses, priori
 import {listIssues, listReports, readIssue, readReport, result, WorkflowError} from '@/lib/workflow/data'
 import {validateReportUpload} from '@/lib/media/report-upload'
 import {boundedBody, validatePhoto} from '@/lib/workflow/photo'
+
+export const maxDuration = 40
 
 type Context = {params: Promise<{workflow: string[]}>}
 const headers = {'Cache-Control': 'private, no-store'}
@@ -31,6 +34,9 @@ async function handle(request: Request, context: Context) {
     const access = await getAccess()
     if (access.status !== 'active') throw new WorkflowError(access.status === 'unauthenticated' ? 401 : access.status === 'inactive' ? 403 : 503)
     const {client, profile} = access
+    if (kind === 'analytics' && method === 'GET' && segments.length === 1) {
+      return json(await readAnalytics(access, analyticsFilters.parse(Object.fromEntries(new URL(request.url).searchParams))))
+    }
     if (profile.role === 'admin') throw new WorkflowError(404)
     const id = rawId === undefined ? undefined : z.uuid().parse(rawId).toLowerCase()
     if (kind === 'reports') {

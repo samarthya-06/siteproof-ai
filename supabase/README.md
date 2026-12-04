@@ -85,3 +85,21 @@ The paid smoke test synthesises speech with macOS `say` and converts it with `ff
 ```sh
 SITEPROOF_RUN_PAID_AI_SMOKE=1 node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/ai-provider.live.test.ts
 ```
+
+## Phase 6 dashboard
+
+Apply the incremental migration in a local stack for tests. The approved hosted operator command, to use only after separate approval, is:
+
+```sh
+node --env-file=.env.local scripts/phase2-database.mjs migrate-phase6
+```
+
+For deterministic browser tests, provision accounts in a disposable loopback stack and load the fixture in that local database after applying the migrations. Supply the disposable database password in `PGPASSWORD` and its port in `SITEPROOF_LOCAL_PGPORT` if it differs from 54322.
+
+```sh
+PGHOST=127.0.0.1 PGPORT=${SITEPROOF_LOCAL_PGPORT:-54322} PGUSER=postgres PGDATABASE=postgres \
+  psql -X -v ON_ERROR_STOP=1 -1 -f tests/sql/dashboard-fixture.sql
+SITEPROOF_PHASE6_FIXTURES=1 SITEPROOF_AI_PROVIDER=mock node --env-file=.env.local node_modules/@playwright/test/cli.js test tests/dashboard.spec.ts
+```
+
+The local test environment uses `SITEPROOF_PHASE3_LOCAL_PASSWORD` and the loopback API URL. Keep the fixture out of hosted Supabase. Its selected project has three open issues, two urgent, one overdue, two blocked sites and two first resolutions averaging three hours for 3 December 2026 in Asia/Kolkata.
