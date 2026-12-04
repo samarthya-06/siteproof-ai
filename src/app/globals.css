@@ -16,11 +16,20 @@
   --font-sans: "IBM Plex Sans", "Noto Sans Devanagari", system-ui, sans-serif;
 }
 
-body { margin: 0; background: white; color: var(--color-ink); font: 1rem/1.55 var(--font-sans); }
+body { margin: 0; background: white; color: var(--color-ink); font: 1rem/1.5 var(--font-sans); letter-spacing: .16px; }
 :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; }
 ::selection { background: #d0e2ff; color: var(--color-ink); }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .worker-main { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
   .worker-nav { padding-bottom: env(safe-area-inset-bottom); }
+}
+
+.workspace-content h1, .sign-in h1 {
+  font-size: clamp(1.875rem, 2.5vw, 2.625rem);
+  line-height: 1.18;
+  font-weight: 400;
+}
+@media (max-width: 1023px) {
+  html { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
